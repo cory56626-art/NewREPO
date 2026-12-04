@@ -1,7 +1,50 @@
 {
-  "generated_at": "2026-12-03T19:37:04.457298+00:00",
+  "generated_at": "2026-12-04T10:18:52.624508+00:00",
   "tracked_page_count": 109,
   "entries": [
+    {
+      "type": "edit",
+      "ns": 0,
+      "title": "Militant",
+      "pageid": 200,
+      "revid": 655784,
+      "old_revid": 655783,
+      "rcid": 660040,
+      "user": "RafiTZY",
+      "bot": false,
+      "new": false,
+      "minor": false,
+      "oldlen": 29351,
+      "newlen": 29458,
+      "timestamp": "2026-12-04T07:53:52Z",
+      "comment": "add a refresh update of militant stat",
+      "tags": [
+        "visualeditor-wikitext"
+      ],
+      "diff_text": "Line 12: Line 12: |basedamage = [[File:Damage Icon.png|20px|Damage]]1 |basedamage = [[File:Damage Icon.png|20px|Damage]]1 |damagetype = Single |damagetype = Single |basefirerate = [[File:Cooldown Icon.png|20px|Fireate]]0. 225 |basefirerate = [[File:Cooldown Icon.png|20px|Fireate]]0. 2 |baserange = [[File:Range Icon.png|20px|Range]]14 |baserange = [[File:Range Icon.png|20px|Range]]14 |hidden_detection = {{Attr|Hidden|Level 1+}} |hidden_detection = {{Attr|Hidden|Level 1+}} Line 54: Line 54: ==Upgrades== ==Upgrades== {{PVPTabber {{PVPTabber |{{Upgrade|Level = Level 1|Upgrade Title = Radio Comms|Cost = {{Money| 300 }}|Image = [[File:John Upgrade 1 New.png|100px]]|Information = 0. 225 > 0. 175 Firerate [[File:Cooldown Icon.png|20px|Fireate]] |{{Upgrade|Level = Level 1|Upgrade Title = Radio Comms|Cost = {{Money| 150 }}|Image = [[File:John Upgrade 1 New.png|100px]]|Information = 0. 2 > 0. 17 Firerate [[File:Cooldown Icon.png|20px|Fireate]] ⚫ +3 Range [[File:Range Icon.png|20px|Range]] +Hidden Detection {{Hidden|Hidden Detection}} +Hidden Detection {{Hidden|Hidden Detection}} Line 63: Line 62: Sell Price changes to {{Money| 300 }}}} Sell Price changes to {{Money| 250 }}}} {{Upgrade|Level = Level 2|Upgrade Title = Field Ops|Cost = {{Money| 850 }}|Image = [[File:John Upgrade 2 New.png|100px]]|Information = +1 Damage [[File:Damage Icon.png|20px|Damage]] {{Upgrade|Level = Level 2|Upgrade Title = Field Ops|Cost = {{Money| 925 }}|Image = [[File:John Upgrade 2 New.png|100px]]|Information = +1 Damage [[File:Damage Icon.png|20px|Damage]] ⚫ +3 Range [[File:Range Icon.png|20px|Range]] ⚫ Sell Price changes to {{Money| 583 }}}} ⚫ {{Upgrade|Level = Level 3|Upgrade Title = Guerrilla Tactics|Cost = {{Money|2, 750 }}|Image = [[File:John Upgrade 3 New.png|100px]]|Information = + 3 Damage [[File:Damage Icon.png|20px|Damage]] ⚫ Sell Price changes to {{Money| 575 }}}} ⚫ {{Upgrade|Level = Level 3|Upgrade Title = Guerrilla Tactics|Cost = {{Money|2, 175 }}|Image = [[File:John Upgrade 3 New.png|100px]]|Information = + 2 Damage [[File:Damage Icon.png|20px|Damage]] ⚫ 0.17 > 0.15 Firerate [[File: Cooldown Icon.png|20px| Fireate ]] ⚫ Sell Price changes to {{Money|1, 500 }}}} ⚫ {{Upgrade|Level = Level 4|Upgrade Title = Stealth Mercenary|Cost = {{Money| 8,000 }}|Image = [[File:John Upgrade 4 New.png|100px]]|Information = +3 Range [[File:Range Icon.png|20px|Range]] ⚫ Sell Price changes to {{Money|1, 300 }}}} ⚫ +7 Damage [[File: Damage Icon.png|20px| Damage ]] ⚫ {{Upgrade|Level = Level 4|Upgrade Title = Stealth Mercenary|Cost = {{Money| 7500 }}|Image = [[File:John Upgrade 4 New.png|100px]]|Information = +3 Range [[File:Range Icon.png|20px|Range]] +3 Damage [[File:Damage Icon.png|20px|Damage]] 0.15 > 0.1 Firerate [[File:Cooldown Icon.png|20px|Fireate]] Sell Price changes to {{Money| 4,166 }}}} Sell Price changes to {{Money| 3800 }}}} |{{Upgrade|Level = Level 1|Upgrade Title = Radio Comms|Cost = {{Money|600}}|Image = [[File:John Upgrade 1 New.png|100px]]|Information = +2 Range [[File:Range Icon.png|20px|Range]] |{{Upgrade|Level = Level 1|Upgrade Title = Radio Comms|Cost = {{Money|600}}|Image = [[File:John Upgrade 1 New.png|100px]]|Information = +2 Range [[File:Range Icon.png|20px|Range]] Line 111: Line 114: $CE$ = Total Cost / DPS $CE$ = Total Cost / DPS $TP$ = $FNC-TOTAL-COST$ $TP$ = $FNC-TOTAL-COST$ $COST$ = 600; 300 ; 850 ; 2750 ; 8000 $COST$ = 600; 150 ; 925 ; 2175 ; 7500 $PVP-COST$ = 1400; 600; 2600; 5000; 10000 $PVP-COST$ = 1400; 600; 2600; 5000; 10000 $FSE-DETECTION$ = 1; ; 1 $FSE-DETECTION$ = 1; ; 1 Line 126: Line 129: ! Level !! Cost !! Total Cost !! Damage !! Firerate !! Range !! DPS !! Cost Efficiency ! Level !! Cost !! Total Cost !! Damage !! Firerate !! Range !! DPS !! Cost Efficiency |- |- | 0 || {{Money|$COST$}}$R$ || {{Money|$TP$}}$R$ || 1 || 0. 225 || 14 || $DPS$ || {{Money|$CE$}} | 0 || {{Money|$COST$}}$R$ || {{Money|$TP$}}$R$ || 1 || 0. 2 || 14 || $DPS$ || {{Money|$CE$}} |- |- | 1 || $R$ || $R$ || 1 || 0. 175 || 17 || $DPS$ || {{Money|$CE$}} | 1 || $R$ || $R$ || 1 || 0. 17 || 14 || $DPS$ || {{Money|$CE$}} |- |- | 2 || $R$ || $R$ || 2 || 0. 175 || 17 || $DPS$ || {{Money|$CE$}} | 2 || $R$ || $R$ || 2 || 0. 17 || 17 || $DPS$ || {{Money|$CE$}} |- |- | 3 || $R$ || $R$ || 5 || 0. 175 || 17 || $DPS$ || {{Money|$CE$}} | 3 || $R$ || $R$ || 4 || 0. 15 || 17 || $DPS$ || {{Money|$CE$}} |- |- | 4 || $R$ || $R$ || 12 || 0. 175 || 20 || $DPS$ || {{Money|$CE$}} | 4 || $R$ || $R$ || 7 || 0. 1 || 20 || $DPS$ || {{Money|$CE$}} |} |} </div> </div>"
+    },
+    {
+      "type": "edit",
+      "ns": 0,
+      "title": "Militant",
+      "pageid": 200,
+      "revid": 655783,
+      "old_revid": 655777,
+      "rcid": 660039,
+      "user": "ConnorThird",
+      "bot": false,
+      "new": false,
+      "minor": false,
+      "oldlen": 29341,
+      "newlen": 29351,
+      "timestamp": "2026-12-03T22:38:52Z",
+      "comment": "",
+      "tags": [
+        "visualeditor",
+        "mw-manual-revert"
+      ],
+      "diff_text": "Line 3: Line 3: {{TowerInfobox {{TowerInfobox |title = Militant |title = Militant |image-static = Millitant .png |image-static = EasterMilitant_Icon .png |image-dynamic = MilitantDynamic.png |image-dynamic = MilitantDynamic.png |unlockcost = {{Coins|800}} |unlockcost = {{Coins|800}}"
+    },
     {
       "type": "edit",
       "ns": 0,
