@@ -179,14 +179,16 @@ const moves = {
     frame(f, g, m, fr) {
       if (fr === 12) {
         g.fx.ring(f.J.fh.x, f.J.fh.y, '#ffd23f', 60, 18, 5);
-        for (let i = 0; i < 7; i++) {
-          g.after(i * 11, () => {
+        // On them first, then boxing them in from both sides.
+        const pattern = [0, -115, 115, 0, -210, 210, -55, 55];
+        pattern.forEach((off, i) => {
+          g.after(i * 9, () => {
             const o = f.opp;
             if (!o || g.phase !== 'fight') return;
-            const lead = o.vx * 22, spread = i === 0 ? 0 : rand(-160, 160);
-            g.spawn(new Anvil(g, f, clamp(o.x + lead + spread, 40, g.stage.w - 40)));
+            const lead = o.vx * 18;
+            g.spawn(new Anvil(g, f, clamp(o.x + lead + off + rand(-20, 20), 40, g.stage.w - 40)));
           });
-        }
+        });
       }
     },
   },
@@ -201,7 +203,7 @@ export default {
   blurb: 'Slow, sturdy and full of tricks. Out-reaches everyone with a diamond sword and builds his way out of trouble.',
   color: '#2ee6d6', look, held: 'sword', maxJumps: 2, range: 92,
   stance: ST,
-  stats: { hp: 115, speed: 5.0, jump: 13.2, weight: 1.12 },
+  stats: { hp: 122, speed: 5.3, jump: 13.2, weight: 1.12 },
   ratings: { power: 4, speed: 2, range: 5, defense: 4 },
   combo: 's1', air: 'air', moves, drawHead, drawHeld,
   abilities: [
@@ -212,7 +214,7 @@ export default {
     { name: 'Bow Shot', desc: 'Quick auto-aimed arrow. Sticks in the ground, chips blocks, pops TNT.', cd: 150, move: 'bow',
       icon: svg('<path d="M9 3 Q25 16 9 29" fill="none" stroke="#8c5d33" stroke-width="3"/><path d="M9 3 L9 29" stroke="#efe9dc" stroke-width="1.2"/><path d="M4 16 H28" stroke="#120c08" stroke-width="2"/><path d="M28 16 l-5 -3 v6z" fill="#cfd3da" stroke="#120c08"/>') },
   ],
-  ult: { name: 'Anvil Rain', call: 'Anvil rain!', desc: 'Seven anvils crash down on the opponent. Watch the red shadows and run.', move: 'ult',
+  ult: { name: 'Anvil Rain', call: 'Anvil rain!', desc: 'Eight anvils crash down around the opponent, boxing them in. Each landing sends out a shockwave. Watch the red shadows and run.', move: 'ult',
     icon: svg('<path d="M3 9 H29 V13 L22 15 L21 21 L25 24 V27 H7 V24 L11 21 L10 15 L1 12z" fill="#5d626d" stroke="#120c08" stroke-width="1.6"/><path d="M8 3 v4 M16 1 v5 M24 3 v4" stroke="#ff3b3b" stroke-width="2"/>') },
   ai(f, o, g) {
     const dx = Math.abs(o.x - f.x), dy = o.y - f.y;

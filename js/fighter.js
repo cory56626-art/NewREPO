@@ -5,6 +5,16 @@ import { POSES, solve, blend, idlePose, runPose, winPose, drawStick, mkPose } fr
 export const NO_INPUT = Object.freeze({ left: false, right: false, down: false, jump: false, attack: false, a1: false, a2: false, a3: false, ult: false, mash: false });
 const HW = 15;
 
+// Timed power-ups (Super Saiyan, Gear Second, Nine-Tails). Each is a frame counter on the fighter.
+export const BOOSTS = {
+  ssj: { dmg: 1.22, spd: 1.18, taken: 1, rgb: [255, 200, 60], fleck: '#ffe766' },
+  blue: { dmg: 1.36, spd: 1.26, taken: 0.9, rgb: [70, 170, 255], fleck: '#9fe0ff' },
+  ui: { dmg: 1.3, spd: 1.32, taken: 1, rgb: [210, 220, 255], fleck: '#eef3ff' },
+  gear: { dmg: 1.3, spd: 1.3, taken: 0.95, rgb: [255, 120, 150], fleck: 'rgba(255,235,240,.55)' },
+  kyuubi: { dmg: 1.2, spd: 1.15, taken: 0.9, rgb: [255, 100, 20], fleck: '#ff8a1f' },
+};
+const BOOST_KEYS = Object.keys(BOOSTS);
+
 export class Fighter {
   constructor(game, ch, slot, ctrl, color) {
     this.game = game; this.ch = ch; this.slot = slot; this.ctrl = ctrl; this.color = color;
@@ -18,7 +28,7 @@ export class Fighter {
     Object.assign(this, {
       x, y: 0, vx: 0, vy: 0, facing, hp: this.maxHp, ghostHp: this.maxHp, state: 'idle', st: 0, move: null,
       hitstun: 0, invuln: 0, onGround: true, onPlatform: false, jumps: this.ch.maxJumps || 2, cd: [0, 0, 0],
-      ssj: 0, flash: 0, hidden: false, dropT: 0, combo: 0, comboT: 0, held: this.ch.held || null,
+      ssj: 0, blue: 0, ui: 0, uiUsed: false, gear: 0, kyuubi: 0, kyuubiUsed: false, cdMax: [1, 1, 1], flash: 0, hidden: false, dropT: 0, combo: 0, comboT: 0, held: this.ch.held || null,
       pose: mkPose({ ...POSES.stance }), runPh: 0, flip: 0, tumble: 0, ragdoll: null, alive: true,
       lastInput: NO_INPUT, armorT: 0, landT: 0,
     });
@@ -27,12 +37,16 @@ export class Fighter {
 
   get opp() { return this.game.fighters.find(f => f !== this); }
   hurtbox() { const h = this.state === 'guard' ? 98 : this.h; return { x: this.x - HW, y: this.y - h, w: HW * 2, h }; }
-  mult() { return this.ssj > 0 ? 1.3 : 1; }
+  boostProd(k) { let v = 1; for (const b of BOOST_KEYS) if (this[b] > 0) v *= BOOSTS[b][k]; return v; }
+  mult() { return this.boostProd('dmg'); }
+  spdMult() { return this.boostProd('spd'); }
+  takenMult() { return this.boostProd('taken'); }
+  get boosted() { return BOOST_KEYS.find(b => this[b] > 0) || null; }
   setState(s) { if (this.state !== s) { this.state = s; this.st = 0; } }
   faceOpp() { const o = this.opp; if (o && Math.abs(o.x - this.x) > 4) this.facing = sgn(o.x - this.x); }
 
   update() {
-    const g = this.game;
+    const g = this.game, ch = this.ch;
     if (!this.alive) { this.ragdoll?.update(g); return; }
     const inp = g.phase === 'fight' ? this.ctrl.read(this, g) : NO_INPUT;
     this.lastInput = inp;
@@ -45,12 +59,20 @@ export class Fighter {
     if (this.landT > 0) this.landT--;
     if (this.comboT > 0 && --this.comboT === 0) this.combo = 0;
     if (this.ghostHp > this.hp) this.ghostHp = Math.max(this.hp, this.ghostHp - (this.state === 'hitstun' ? 0.15 : 0.9));
-    if (this.ssj > 0) {
-      this.ssj--;
-      if (g.tick % 3 === 0) g.fx.add({ x: this.x + (Math.random() - 0.5) * 40, y: this.y - Math.random() * 100, vy: -2.5, drag: 0.97, life: 22, size: 4, color: '#ffe766' });
-      if (this.ssj === 0) g.fx.burst(this.x, this.y - 70, '#fff3a6', 14, 5);
+    for (const b of BOOST_KEYS) {
+      if (this[b] <= 0) continue;
+      this[b]--;
+      const B = BOOSTS[b];
+      if (g.tick % 3 === 0) {
+        const steam = b === 'gear';
+        g.fx.add({ type: steam ? 'smoke' : 'dot', x: this.x + (Math.random() - 0.5) * 40, y: this.y - Math.random() * 100, vx: steam ? (Math.random() - 0.5) * 1.5 : 0, vy: steam ? -1.8 : -2.5, drag: 0.97, life: steam ? 30 : 22, size: steam ? 12 : 4, color: B.fleck });
+      }
+      if (this[b] === 0) g.fx.burst(this.x, this.y - 70, B.fleck, 14, 5);
     }
-    if (g.phase === 'fight') this.energy = Math.min(100, this.energy + 0.045);
+    if (g.phase === 'fight') {
+      this.energy = Math.min(100, this.energy + 0.045);
+      ch.passive?.(this, g);
+    }
 
     if (this.state === 'hitstun') {
       if (--this.hitstun <= 0) this.setState(this.onGround ? 'idle' : 'air');
@@ -76,12 +98,20 @@ export class Fighter {
     for (let i = 0; i < 3; i++) {
       const ab = ch.abilities[i];
       if (inp['a' + (i + 1)] && this.cd[i] <= 0 && (!ab.canUse || ab.canUse(this, g))) {
-        this.cd[i] = ab.cd;
+        this.cd[i] = this.cdMax[i] = typeof ab.cd === 'function' ? ab.cd(this) : ab.cd;
         this.startMove(ab.move);
         return;
       }
     }
-    if (inp.attack) { this.startMove(this.onGround ? ch.combo : ch.air); return; }
+    if (inp.attack) {
+      // Contextual moves: down + attack, attack while running, down + attack in the air.
+      let mv = ch.combo;
+      if (!this.onGround) mv = inp.down && ch.downAir ? ch.downAir : ch.air;
+      else if (inp.down && ch.upper) mv = ch.upper;
+      else if (this.state === 'run' && Math.abs(this.vx) > ch.stats.speed * 0.75 && ch.dash) mv = ch.dash;
+      this.startMove(mv);
+      return;
+    }
     if (inp.down && inp.jump && this.onGround && this.onPlatform) {
       this.dropT = 14; this.y += 3; this.onGround = false; this.setState('air');
       return;
@@ -101,7 +131,7 @@ export class Fighter {
       this.setState('air');
     }
     const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-    const spd = ch.stats.speed * (this.ssj > 0 ? 1.22 : 1);
+    const spd = ch.stats.speed * this.spdMult();
     if (dir) { this.vx = approach(this.vx, dir * spd, this.onGround ? 1.1 : 0.55); this.facing = dir; }
     else if (this.onGround) this.vx = approach(this.vx, 0, 1.0);
     else this.vx *= 0.99;
@@ -129,7 +159,7 @@ export class Fighter {
     if (d.lunge && fr >= d.lunge[0] && fr <= d.lunge[1]) this.vx = this.facing * d.lunge[2];
     if (d.drift) {
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-      if (dir) this.vx = approach(this.vx, dir * this.ch.stats.speed * 0.8, 0.4);
+      if (dir) this.vx = approach(this.vx, dir * this.ch.stats.speed * this.spdMult() * 0.8, 0.4);
     }
     d.frame?.(this, g, m, fr);
     if (this.move !== m || this.state !== 'move') return;
@@ -248,7 +278,7 @@ export class Fighter {
     let target, k = 0.35, spin = 0;
     switch (this.state) {
       case 'idle': target = this.landT > 0 ? POSES.land : idlePose(t, this.ch.stance || POSES.stance); break;
-      case 'run': this.runPh += Math.abs(this.vx) * 0.045 + 0.05; target = runPose(this.runPh); k = 0.5; break;
+      case 'run': this.runPh += Math.abs(this.vx) * 0.045 + 0.05; target = (this.ch.runPose || runPose)(this.runPh); k = 0.5; break;
       case 'air':
         target = this.vy < 0 ? POSES.jump : POSES.fall;
         if (this.flip > 0) { this.flip += 1 / 24; target = POSES.tuck; spin = this.flip * TAU; k = 0.6; if (this.flip >= 1) this.flip = 0; }
@@ -279,7 +309,9 @@ export class Fighter {
     const g = this.game, fy = g.floorBelow(this.x, this.y), hgt = fy - this.y, s = clamp(1 - hgt / 420, 0.3, 1);
     ctx.fillStyle = 'rgba(10,4,6,.28)';
     ctx.beginPath(); ctx.ellipse(this.x, fy, 26 * s, 6 * s, 0, 0, TAU); ctx.fill();
-    if (this.ssj > 0 || (this.state === 'move' && this.move.def.aura)) this.drawAura(ctx);
+    const ma = this.state === 'move' && this.move.def.aura;
+    const ak = this.boosted || (typeof ma === 'function' ? ma(this, this.move) : ma);
+    if (ak) this.drawAura(ctx, BOOSTS[ak]);
     if (this.invuln > 0 && this.invuln % 6 < 3) ctx.globalAlpha = 0.55;
     drawStick(ctx, this.J, this.ch, this, { flash: this.flash > 3 || this.armorT % 4 > 1 });
     ctx.globalAlpha = 1;
@@ -290,13 +322,24 @@ export class Fighter {
     }
   }
 
-  drawAura(ctx) {
-    const t = this.game.tick, cx = this.x, cy = this.y - 58;
+  drawAura(ctx, B = BOOSTS.ssj) {
+    const t = this.game.tick, cx = this.x, cy = this.y - 58, [r, gg, bb] = B.rgb;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
+    if (B === BOOSTS.kyuubi) {
+      // chakra tails streaming out behind
+      ctx.strokeStyle = `rgba(${r},${gg},${bb},.32)`; ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        ctx.lineWidth = 13 - i * 2;
+        const sway = Math.sin(t * 0.12 + i * 1.7) * 26;
+        ctx.beginPath(); ctx.moveTo(cx, cy + 18);
+        ctx.quadraticCurveTo(cx - this.facing * (50 + i * 12), cy + 10 - i * 26, cx - this.facing * (78 + i * 10), cy - 40 - i * 22 + sway);
+        ctx.stroke();
+      }
+    }
     for (let i = 0; i < 3; i++) {
       const h = 88 + Math.sin(t * 0.4 + i * 2) * 10 + i * 8, w = 40 + i * 6;
-      ctx.fillStyle = `rgba(255,${200 - i * 30},${60 - i * 20},${0.22 - i * 0.05})`;
+      ctx.fillStyle = `rgba(${r},${Math.max(0, gg - i * 30)},${Math.max(0, bb - i * 20)},${(B === BOOSTS.gear ? 0.12 : 0.22) - i * 0.05})`;
       ctx.beginPath();
       ctx.moveTo(cx - w, cy + 58);
       ctx.quadraticCurveTo(cx - w * 1.15, cy - 10, cx - w * 0.3 + Math.sin(t * 0.5 + i) * 6, cy - h);

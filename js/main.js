@@ -211,7 +211,11 @@ function renderInfo() {
     const k = keys ? `<kbd>${keys[i + 1]}</kbd>` : '';
     return `<div class="ab${i === 3 ? ' ult' : ''}"><span class="ic">${a.icon}</span><b>${i === 3 ? 'Ultimate: ' : ''}${a.name}${k}</b><p>${a.desc}</p></div>`;
   }).join('');
-  box.innerHTML = `<h4></h4><p class="blurb"></p><div class="abil">${rows}</div>`;
+  const dn = keys ? (ctrl === 'p2' ? '↓' : 'S') : '', atk = keys ? keys[0] : 'Attack';
+  const how = { down: keys ? `${dn} + ${atk}` : 'Stick down + Attack', run: keys ? `${atk} while running` : 'Attack while running', airdown: keys ? `Air: ${dn} + ${atk}` : 'In the air: stick down + Attack' };
+  const extra = [...(ch.extras || []).map(e => `<div class="ex"><b>${e.name}</b><kbd>${how[e.input]}</kbd><p>${e.desc}</p></div>`),
+    ch.passiveInfo ? `<div class="ex pas"><b>Passive: ${ch.passiveInfo.name}</b><p>${ch.passiveInfo.desc}</p></div>` : ''].join('');
+  box.innerHTML = `<h4></h4><p class="blurb"></p><div class="abil">${rows}</div>${extra ? `<div class="exs">${extra}</div>` : ''}`;
   box.querySelector('h4').textContent = `${ch.name}: ${ch.title}`;
   box.querySelector('.blurb').textContent = ch.blurb + (keys ? ` Attack is ${keys[0]}.` : '');
 }
@@ -460,7 +464,7 @@ for (const b of $$('.pb')) {
 function updatePad(g) {
   if (!$('#pad').classList.contains('on')) return;
   const f = g.fighters[0];
-  ['a1', 'a2', 'a3'].forEach((k, i) => $(`.pb[data-act="${k}"]`).style.setProperty('--cd', (f.cd[i] / f.ch.abilities[i].cd).toFixed(3)));
+  ['a1', 'a2', 'a3'].forEach((k, i) => $(`.pb[data-act="${k}"]`).style.setProperty('--cd', (f.cd[i] / f.cdMax[i]).toFixed(3)));
   const u = $('.pb.ult');
   u.style.setProperty('--e', (f.energy / 100).toFixed(3));
   u.classList.toggle('ready', f.energy >= 100);
@@ -499,7 +503,7 @@ function drawPreviews(t) {
   } else if (S.screen === 'result' && S.resultWinner) {
     const c = $('#res-cv'), x = c.getContext('2d'), f = S.resultWinner;
     x.clearRect(0, 0, c.width, c.height);
-    drawPuppet(x, f.ch, winPose(t * 0.06), 180, 292, 1, 1.6, { state: 'win', ssj: f.ssj });
+    drawPuppet(x, f.ch, winPose(t * 0.06), 180, 292, 1, 1.6, { state: 'win', ssj: f.ssj, blue: f.blue, ui: f.ui, gear: f.gear, kyuubi: f.kyuubi });
   }
 }
 

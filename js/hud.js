@@ -27,7 +27,7 @@ export function drawHUD(ctx, g, W, H) {
     ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(px, py, 12 * s, 0, TAU); ctx.fill();
     ctx.strokeStyle = f.color; ctx.lineWidth = 2 * s; ctx.stroke();
     ctx.save(); ctx.beginPath(); ctx.arc(px, py, 11 * s, 0, TAU); ctx.clip();
-    drawPortrait(ctx, f.ch, px, py + 3 * s, 0.6 * s, inward, { ssj: f.ssj });
+    drawPortrait(ctx, f.ch, px, py + 3 * s, 0.6 * s, inward, { ssj: f.ssj, blue: f.blue, ui: f.ui, gear: f.gear, kyuubi: f.kyuubi });
     ctx.restore();
     ctx.font = `${13 * s}px Bungee, Impact, sans-serif`;
     ctx.textAlign = left ? 'left' : 'right';
@@ -72,7 +72,7 @@ export function drawHUD(ctx, g, W, H) {
 
     // ability cooldowns (most useful when watching CPUs)
     const isz = 17 * s, iy = ey + eh + 6 * s;
-    const abs = [...f.ch.abilities.map((a, i) => [a, f.cd[i] / a.cd]), [f.ch.ult, 1 - f.energy / 100]];
+    const abs = [...f.ch.abilities.map((a, i) => [a, f.cd[i] / f.cdMax[i]]), [f.ch.ult, 1 - f.energy / 100]];
     abs.forEach(([a, k], i) => {
       const ix = left ? x0 + barW - (i + 1) * (isz + 4 * s) : x0 + i * (isz + 4 * s);
       ctx.fillStyle = 'rgba(20,7,8,.75)'; ctx.fillRect(ix, iy, isz, isz);

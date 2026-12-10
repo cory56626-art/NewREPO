@@ -126,6 +126,10 @@ h1 .of { font-size: .36em; color: var(--gold); margin: .18em 0 .12em; }
 .ab.ult .ic { background: #3a2a05; box-shadow: 0 0 0 2px var(--gold); }
 .ab b { font-weight: 800; font-size: 15px; }
 .ab p { margin: 0; font-size: 14px; opacity: .82; line-height: 1.35; }
+.exs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 16px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.ex b { font-weight: 800; font-size: 14px; }
+.ex p { margin: 1px 0 0; font-size: 13px; opacity: .8; line-height: 1.35; }
+.ex.pas b { color: var(--gold); }
 kbd { font: 700 11px Rubik, sans-serif; background: var(--cream); color: var(--ink); border-radius: 4px; padding: 1px 5px; margin-left: 6px; white-space: nowrap; }
 .stagepick { max-width: 1100px; width: 100%; margin: 0 auto; }
 .stagepick h4 { margin: 0 0 6px; font-size: 16px; }

@@ -3,7 +3,7 @@ import { DT, clamp, lerp, sgn, rand } from './core.js';
 import { FX } from './fx.js';
 import { Fighter } from './fighter.js';
 import { Beam, TNT } from './entities.js';
-import { Ragdoll } from './stickman.js';
+import { Ragdoll, solve } from './stickman.js';
 import { drawHUD } from './hud.js';
 import { sfx, say } from './audio.js';
 
@@ -143,11 +143,19 @@ export class Game {
   hit(att, t, o) {
     if (!t.alive || t.invuln > 0 || t.hidden || this.phase !== 'fight') return false;
     const self = !att || att === t;
+    // Counter stances (Substitution Jutsu) swap the hit for a counterattack.
+    if (!self && t.ch.evade?.(t, att, this, o)) return false;
+    const cm = t.state === 'move' ? t.move : null;
+    if (!self && cm?.def.counter && cm.frame >= cm.def.counter[0] && cm.frame <= cm.def.counter[1]) {
+      cm.def.onCounter(t, att, this, o);
+      return false;
+    }
     const dir = o.dir ?? sgn(t.x - (o.x ?? att?.x ?? t.x));
-    let dmg = o.dmg * (self ? 1 : att.mult());
+    let dmg = o.dmg * (self ? 1 : att.mult()) * t.takenMult();
+    if (o.blunt && t.ch.rubber) { dmg *= 0.5; this.popup("IT'S RUBBER!", '#ffd23f'); }
     const cx = o.x ?? t.x, cy = o.y ?? t.y - 60;
     if (t.state === 'guard' && t.facing === -dir) {
-      dmg *= 0.15;
+      dmg *= o.pierce ?? 0.15;
       t.hp -= dmg; t.vx = dir * o.kb[0] * 0.35; t.energy = Math.min(100, t.energy + 2);
       this.fx.sparks(cx, cy, -dir, '#9fe8ff', 6, 7); this.fx.ring(cx, cy, '#9fe8ff', 34, 10, 3);
       this.play('block'); this.hitstop = Math.max(this.hitstop, 2);
@@ -202,9 +210,10 @@ export class Game {
       this.hit(owner, f, {
         dmg: dmg * k * (f === owner ? 0.6 : 1), dir: sgn(cx - x),
         kb: [Math.max(4, Math.abs(Math.cos(a)) * kb) * k, Math.min(-7, Math.sin(a) * kb) * k],
-        stun: 36, stop: 7, x: cx, y: cy, spark: '#ffb347', sfx: null, heavy: true,
+        stun: 36, stop: 7, x: cx, y: cy, spark: '#ffb347', sfx: null, heavy: true, blunt: true,
       });
     }
+    for (const e of this.entities) e.onBlast?.(x, y, r);
     for (const b of this.blocks) if (Math.hypot(b.x + 20 - x, b.y + 20 - y) < r) b.break();
     for (const e of this.entities) if (e instanceof TNT && !e.dead && Math.hypot(e.x - x, e.y - y) < r) e.fuse = Math.min(e.fuse, 8);
     this.play('explode'); this.shake(16); this.flashA = Math.max(this.flashA, 0.45);
@@ -213,7 +222,7 @@ export class Game {
   wallSplat(f, side) {
     this.fx.dust(f.x - side * 4, f.y - 60, 8); this.fx.ring(f.x, f.y - 60, '#fff', 50, 12, 5);
     this.shake(8); this.play('heavy');
-    f.hp -= 4; f.flash = 6;
+    f.hp -= f.ch.rubber ? 2 : 4; f.flash = 6;
     this.popup('WALL SPLAT!', '#fff2dc');
     if (f.hp <= 0) this.ko(f);
   }
@@ -221,8 +230,9 @@ export class Game {
   ultStart(f) {
     this.slowmo(0.3, 45);
     this.cine = { f, t: 50 };
-    this.banner(f.ch.ult.name.toUpperCase() + '!', 60, f.color, true);
-    this.say(f.ch.ult.call || f.ch.ult.name, 0.8);
+    const name = f.ch.ultName?.(f) || f.ch.ult.name;
+    this.banner(name.toUpperCase() + '!', 60, f.color, true);
+    this.say(f.ch.ult.call || name, 0.8);
     this.flashA = Math.max(this.flashA, 0.25);
   }
 
@@ -278,6 +288,10 @@ export class Game {
     if (!t.alive) return;
     t.hp = 0; t.alive = false; t.state = 'ko';
     t.cancelMove();
+    if (t.pose.fs !== 1 || t.pose.bs !== 1 || t.pose.ls !== 1) {
+      t.pose = { ...t.pose, fs: 1, bs: 1, ls: 1 };
+      t.J = solve(t.pose, t.x, t.y, t.facing, t.ch.scale || 1);
+    }
     const vx = t.vx || -t.facing * 6, vy = Math.min(t.vy, -6);
     t.ragdoll = new Ragdoll(t.J, vx * 1.15, vy * 1.1, t.ch, t);
     this.play('ko'); this.shake(14); this.flashA = Math.max(this.flashA, 0.6);
