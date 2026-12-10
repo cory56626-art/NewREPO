@@ -3,11 +3,12 @@
 import { lerp, smooth, GRAV } from './core.js';
 
 export const DIM = { torso: 40, neck: 5, headR: 12, uarm: 23, larm: 22, thigh: 27, shin: 27 };
-const KEYS = ['lean', 'head', 'fu', 'fl', 'bu', 'bl', 'ftu', 'ftl', 'btu', 'btl'];
+// fs, bs and ls stretch the front arm, back arm and front leg (1 = normal; Luffy goes far past it).
+const KEYS = ['lean', 'head', 'fu', 'fl', 'bu', 'bl', 'ftu', 'ftl', 'btu', 'btl', 'fs', 'bs', 'ls'];
 const PTS = ['hip', 'neck', 'head', 'sh', 'fe', 'fh', 'be', 'bh', 'fk', 'ff', 'bk', 'bf'];
 
 export function mkPose(o = {}) {
-  return Object.assign({ lean: 0, head: 0, fu: 0, fl: 0, bu: 0, bl: 0, ftu: 0, ftl: 0, btu: 0, btl: 0, spin: 0 }, o);
+  return Object.assign({ lean: 0, head: 0, fu: 0, fl: 0, bu: 0, bl: 0, ftu: 0, ftl: 0, btu: 0, btl: 0, fs: 1, bs: 1, ls: 1, spin: 0 }, o);
 }
 export const pose = (base, o) => mkPose({ ...base, spin: 0, ...o });
 
@@ -71,9 +72,10 @@ export function solve(p, x, y, f, s = 1) {
   const neck = seg(hip, Math.PI - p.lean, D.torso * s);
   const head = seg(neck, Math.PI - p.lean - p.head, (D.neck + D.headR) * s);
   const sh = { x: lerp(neck.x, hip.x, 0.1), y: lerp(neck.y, hip.y, 0.1) };
-  const fe = seg(sh, p.fu, D.uarm * s), fh = seg(fe, p.fl, D.larm * s);
-  const be = seg(sh, p.bu, D.uarm * s), bh = seg(be, p.bl, D.larm * s);
-  const fk = seg(hip, p.ftu, D.thigh * s), ff = seg(fk, p.ftl, D.shin * s);
+  const fs = p.fs ?? 1, bs = p.bs ?? 1, ls = p.ls ?? 1;
+  const fe = seg(sh, p.fu, D.uarm * s * fs), fh = seg(fe, p.fl, D.larm * s * fs);
+  const be = seg(sh, p.bu, D.uarm * s * bs), bh = seg(be, p.bl, D.larm * s * bs);
+  const fk = seg(hip, p.ftu, D.thigh * s * ls), ff = seg(fk, p.ftl, D.shin * s * ls);
   const bk = seg(hip, p.btu, D.thigh * s), bf = seg(bk, p.btl, D.shin * s);
   const J = { hip, neck, head, sh, fe, fh, be, bh, fk, ff, bk, bf, facing: f, rot: (p.lean + p.head) * f, s };
   if (p.spin) {
@@ -89,7 +91,7 @@ export function solve(p, x, y, f, s = 1) {
 
 // Draws a solved skeleton in layers: back limbs, body + head, front arm.
 export function drawStick(ctx, J, ch, f, o = {}) {
-  const L = ch.look, B = ch.backLook, w = 6 * (J.s || 1);
+  const alt = ch.altLook?.(f), L = alt ? alt[0] : ch.look, B = alt ? alt[1] : ch.backLook, w = 6 * (J.s || 1);
   const col = (c, back) => (o.flash ? '#ffffff' : back ? B[c] : L[c]);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const group = (segs, back, fist) => {

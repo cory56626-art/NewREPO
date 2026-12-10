@@ -1,4 +1,6 @@
 // World objects that abilities create: blocks, projectiles, TNT, anvils, beams.
+// threat(f) tells the CPU how to avoid an object: 'dodge' (jump or block), 'jump', 'guard' or 'away'.
+// Objects with hittable = true (Naruto's clones) can be popped by anything that hits fighters.
 import { clamp, rand, sgn, circleRect, segDist, overlap, nextId, TAU } from './core.js';
 import { beamLoop } from './audio.js';
 
@@ -8,6 +10,12 @@ export class Entity {
   constructor(game, owner) { this.game = game; this.owner = owner; this.id = nextId(); this.dead = false; this.age = 0; }
   update() {}
   draw() {}
+  threat() { return null; }
+}
+
+// Enemy clones and other hittable objects inside a circle or along a segment.
+export function popHittables(g, owner, test) {
+  for (const e of g.entities) if (e.hittable && !e.dead && e.owner !== owner && test(e)) e.poof();
 }
 
 // A placeable grass block: solid to fighters, breakable by anything.
@@ -58,7 +66,7 @@ export class Block extends Entity {
   }
 }
 
-class Projectile extends Entity {
+export class Projectile extends Entity {
   constructor(game, owner, x, y, vx, vy) {
     super(game, owner);
     Object.assign(this, { x, y, vx, vy });
@@ -77,6 +85,7 @@ class Projectile extends Entity {
     }
     for (const t of g.entities) {
       if (t instanceof TNT && !t.dead && Math.hypot(t.x - this.x, t.y - this.y) < this.r + 16) { t.detonate(); this.die(); return; }
+      if (t.hittable && !t.dead && t.owner !== this.owner && circleRect(this.x, this.y, this.r, t.box)) { t.poof(); this.die(); return; }
     }
     if (this.y >= 0) { this.hitGround(); return; }
     if (this.x < -60 || this.x > g.stage.w + 60 || --this.life <= 0) this.die();
@@ -85,14 +94,20 @@ class Projectile extends Entity {
   hitBlock(b) { b.damage(this.dmg * 1.5); this.die(); }
   hitGround() { this.die(); }
   die() { this.dead = true; }
+  threat(f) {
+    const dx = f.x - this.x;
+    if (this.stuck || sgn(dx) !== sgn(this.vx) || Math.abs(dx) > 260 || Math.abs((f.y - 60) - this.y) > 90) return null;
+    return 'dodge';
+  }
 }
 
 export class KiBlast extends Projectile {
   constructor(game, owner, x, y, ang) {
     const sp = 12.5;
     super(game, owner, x, y, Math.cos(ang) * sp * owner.facing, Math.sin(ang) * sp);
-    this.gold = owner.ssj > 0;
-    this.r = this.gold ? 12 : 9; this.dmg = 5; this.life = 100; this.trail = [];
+    this.tint = owner.blue > 0 || owner.ui > 0 ? '170,225,255' : owner.ssj > 0 ? '255,220,80' : null;
+    this.gold = !!this.tint;
+    this.r = this.gold ? 12 : 9; this.dmg = this.gold ? 7 : 6; this.life = 100; this.trail = [];
   }
   update() {
     this.trail.push({ x: this.x, y: this.y });
@@ -112,7 +127,7 @@ export class KiBlast extends Projectile {
     g.play('pop');
   }
   draw(ctx) {
-    const c1 = this.gold ? '255,220,80' : '90,200,255';
+    const c1 = this.tint || '90,200,255';
     this.trail.forEach((t, i) => {
       ctx.fillStyle = `rgba(${c1},${(i + 1) / this.trail.length * 0.35})`;
       ctx.beginPath(); ctx.arc(t.x, t.y, this.r * (0.4 + i / 14), 0, TAU); ctx.fill();
@@ -195,6 +210,7 @@ export class TNT extends Entity {
     this.dead = true;
     this.game.explode(this.x, this.y, 135, 22, this.owner, 15);
   }
+  threat(f) { return Math.hypot(f.x - this.x, f.y - 50 - this.y) < 180 && this.fuse < 55 ? 'away' : null; }
   draw(ctx) {
     ctx.save();
     ctx.translate(this.x, this.y); ctx.rotate(this.rot);
@@ -216,7 +232,7 @@ export class TNT extends Entity {
 export class Anvil extends Entity {
   constructor(game, owner, x) {
     super(game, owner);
-    this.x = x; this.y = -1150; this.vy = 4; this.landed = 0; this.hitSet = new Set(); this.tilt = rand(-0.15, 0.15);
+    this.x = x; this.y = -950; this.vy = 9; this.landed = 0; this.hitSet = new Set(); this.tilt = rand(-0.15, 0.15);
   }
   update() {
     const g = this.game;
@@ -229,20 +245,27 @@ export class Anvil extends Entity {
       if (f === this.owner || !f.alive || f.hidden || this.hitSet.has(f.id)) continue;
       if (overlap(R, f.hurtbox())) {
         this.hitSet.add(f.id);
-        if (g.hit(this.owner, f, { dmg: 15, kb: [2, 9], dir: sgn(f.x - this.x) || 1, stun: 34, stop: 6, x: f.x, y: this.y - 17, spark: '#dfe3ea', sfx: 'clang', heavy: true })) {
+        if (g.hit(this.owner, f, { dmg: 15, kb: [2, 9], dir: sgn(f.x - this.x) || 1, stun: 34, stop: 6, x: f.x, y: this.y - 17, spark: '#dfe3ea', sfx: 'clang', heavy: true, blunt: true, pierce: 0.6 })) {
           g.popup("ANVIL'D!", '#dfe3ea');
         }
       }
     }
     for (const b of g.blocks) if (overlap(R, b.rect)) b.break();
+    popHittables(g, this.owner, e => overlap(R, e.box));
     if (this.y >= 0) {
       this.y = 0; this.landed = 1;
+      // Shockwave: a near miss on the ground still hurts.
+      for (const f of g.fighters) {
+        if (f === this.owner || !f.alive || f.hidden || this.hitSet.has(f.id) || !f.onGround || Math.abs(f.x - this.x) > 85) continue;
+        g.hit(this.owner, f, { dmg: 4, kb: [5, -5], dir: sgn(f.x - this.x) || 1, stun: 20, stop: 3, x: f.x, y: f.y - 20, spark: '#dfe3ea', sfx: null, blunt: true, pierce: 0.6 });
+      }
       g.shake(7); g.fx.dust(this.x, 0, 10); g.fx.debris(this.x, -6, ['#6c6f78', '#3c3e44'], 5); g.play('clang');
     }
   }
+  threat(f) { return !this.landed && Math.abs(f.x - this.x) < 90 ? 'away' : null; }
   drawUnder(ctx) {
     if (this.landed) return;
-    const k = clamp(1 - -this.y / 1150, 0.1, 1);
+    const k = clamp(1 - -this.y / 950, 0.1, 1);
     ctx.fillStyle = `rgba(20,8,8,${0.15 + k * 0.35})`;
     ctx.beginPath(); ctx.ellipse(this.x, 0, 34 * k + 8, 7 * k + 2, 0, 0, TAU); ctx.fill();
     ctx.strokeStyle = `rgba(255,59,59,${0.35 + 0.4 * Math.abs(Math.sin(this.age * 0.3))})`;
@@ -271,7 +294,7 @@ export class Beam extends Entity {
   constructor(game, owner, ang) {
     super(game, owner);
     this.ang = ang; this.facing = owner.facing; this.len = 0; this.life = 64;
-    this.w = owner.ssj > 0 ? 62 : 50; this.hits = new Map(); this.snd = game.silent ? { stop() {} } : beamLoop();
+    this.w = owner.blue > 0 ? 64 : owner.ssj > 0 || owner.ui > 0 ? 56 : 48; this.hits = new Map(); this.snd = game.silent ? { stop() {} } : beamLoop();
   }
   get o() {
     const J = this.owner.J;
@@ -287,6 +310,7 @@ export class Beam extends Entity {
     return false;
   }
   end() { if (this.dead) return; this.dead = true; this.snd.stop(); }
+  threat(f) { return Math.abs((f.y - 60) - this.o.y) < 110 && sgn(f.x - this.o.x) === this.facing ? 'guard' : null; }
   update() {
     const g = this.game, own = this.owner;
     if (!own.alive || own.state !== 'move' || !own.move || own.move.id !== 'ult') { this.end(); return; }
@@ -308,11 +332,12 @@ export class Beam extends Entity {
         const last = this.hits.get(f.id) ?? -99;
         if (this.age - last >= 5) {
           this.hits.set(f.id, this.age);
-          g.hit(own, f, { dmg: 2.6, kb: [3.2, -1.6], stun: 14, stop: 0, x: f.x, y: f.y - 60, dir: this.facing, spark: '#c6f4ff', p: 0.35 });
+          g.hit(own, f, { dmg: 2.2, kb: [3.2, -1.6], stun: 14, stop: 0, x: f.x, y: f.y - 60, dir: this.facing, spark: '#c6f4ff', p: 0.35, pierce: 0.3 });
         }
       }
     }
     for (const b of g.blocks) if (segDist(b.x + 20, b.y + 20, o.x, o.y, tip.x, tip.y) < this.w / 2 + 20) b.damage(8);
+    popHittables(g, own, e => segDist(e.x, e.y - 56, o.x, o.y, tip.x, tip.y) < this.w / 2 + 20);
     for (const e of g.entities) {
       if (e === this || e.dead || e.owner === own) continue;
       if (e instanceof TNT) { if (segDist(e.x, e.y, o.x, o.y, tip.x, tip.y) < this.w / 2 + 14) e.detonate(); }
@@ -326,7 +351,7 @@ export class Beam extends Entity {
     if (--this.life <= 0) {
       for (const f of g.fighters) {
         if (f !== own && f.alive && this.touching(f, 20)) {
-          g.hit(own, f, { dmg: 10, kb: [13, -9], stun: 42, stop: 10, x: f.x, y: f.y - 60, dir: this.facing, spark: '#ffffff', sfx: 'heavy', heavy: true });
+          g.hit(own, f, { dmg: 11, kb: [13, -9], stun: 42, stop: 10, x: f.x, y: f.y - 60, dir: this.facing, spark: '#ffffff', sfx: 'heavy', heavy: true, pierce: 0.35 });
         }
       }
       g.fx.burst(tip.x, tip.y, '#bdf4ff', 18, 9, 7, 30);
