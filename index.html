@@ -2,49 +2,141 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pacing Hams</title>
-<style>
-  html, body {
-    margin: 0;
-    padding: 0;
-    height: 100%;
-    background: #000;
-    overflow: hidden;
-    color: #d8c39a;
-    font-family: "Courier New", Courier, monospace;
-  }
-  #stage {
-    position: fixed;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: #000;
-  }
-  canvas {
-    display: block;
-    image-rendering: auto;
-    cursor: default;
-  }
-  canvas.pointing { cursor: pointer; }
-  #boot {
-    position: fixed;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: #000;
-    color: #6b5836;
-    letter-spacing: .3em;
-    font-size: 13px;
-    z-index: 10;
-    transition: opacity .6s ease;
-  }
-  #boot.gone { opacity: 0; pointer-events: none; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Battle of the Death</title>
+<meta name="claude:search" content="A stickman fighting game in the browser. Pick a fighter (Steve with a sword, TNT, block walls and a bow, or Goku with ki blasts, teleport, Super Saiyan and the Kamehameha), then fight the CPU, play a friend on one keyboard, or watch two CPUs fight and bet coins on the winner. Hand-drawn stick figures with ragdoll knockouts on blocky, sky and blood-moon arenas, with touch controls for phones.">
+<meta name="description" content="Stickman battle of the death: pick a fighter, unleash abilities, last stick standing wins.">
+<meta name="theme-color" content="#b5261c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div id="stage"><canvas id="game"></canvas></div>
-  <div id="boot">PACING HAMS</div>
-  <script type="module" src="./src/main.js"></script>
+<canvas id="cv" aria-label="Fight arena"></canvas>
+
+<main id="ui">
+  <section id="title" class="screen on" aria-label="Main menu">
+    <div class="title-wrap">
+      <p class="kicker">Stickman showdown</p>
+      <h1><span>Battle</span><span class="of">of the</span><span>Death</span></h1>
+      <p class="sub">Pick a fighter. Unleash abilities. Last stick standing wins.</p>
+      <div class="menu">
+        <button class="btn big primary" data-mode="fight">Fight<small>You vs the CPU</small></button>
+        <button class="btn big" data-mode="watch">Watch &amp; bet<small>CPU vs CPU, bet coins</small></button>
+        <button class="btn big" data-mode="versus">2 players<small>Share one keyboard</small></button>
+      </div>
+      <div class="row-mini">
+        <span class="coins"><i class="coin"></i><b data-coins>100</b> coins</span>
+        <button class="chip" data-sound>Sound on</button>
+        <button class="chip" data-help>Controls</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="select" class="screen" aria-label="Choose fighters">
+    <header class="bar">
+      <button class="chip" data-back>Back</button>
+      <h2 id="sel-mode">Fight</h2>
+      <span class="coins"><i class="coin"></i><b data-coins>100</b></span>
+    </header>
+    <div class="versus">
+      <article class="slot p1" data-slot="0"></article>
+      <div class="vs">VS</div>
+      <article class="slot p2" data-slot="1"></article>
+    </div>
+    <p class="hint" id="pick-hint">Tap a fighter for Player 1</p>
+    <div class="roster" id="roster"></div>
+    <div class="info" id="info"></div>
+    <div class="stagepick">
+      <h4>Arena</h4>
+      <div class="stages" id="stages"></div>
+    </div>
+    <footer class="go"><button class="btn big primary" id="start-btn">Fight!</button></footer>
+  </section>
+
+  <section id="bet" class="screen" aria-label="Place a bet">
+    <div class="card-box">
+      <h2>Place your bet</h2>
+      <p class="coins big-coins"><i class="coin"></i>You have <b data-coins>100</b> coins</p>
+      <div class="bet-pick" id="bet-pick"></div>
+      <div class="amounts" id="amounts"></div>
+      <p class="fine">Pick the winner and your bet comes back doubled.</p>
+      <div class="row">
+        <button class="btn" id="bet-skip">Just watch</button>
+        <button class="btn primary" id="bet-go">Lock it in</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="hud" class="screen" aria-label="Fight controls">
+    <div class="hud-top" id="hud-top">
+      <button class="hud-btn" id="pause-btn" aria-label="Pause">II</button>
+      <button class="hud-btn wide" id="speed-btn" aria-label="Game speed">1x</button>
+    </div>
+    <div class="pad" id="pad">
+      <div id="stick-zone"><div class="stick-base" id="stick-base"><div class="stick-knob" id="stick-knob"></div></div></div>
+      <div class="buttons" id="buttons">
+        <button class="pb ult" data-act="ult" aria-label="Ultimate"></button>
+        <button class="pb ab" data-act="a1" aria-label="Ability 1"></button>
+        <button class="pb ab" data-act="a2" aria-label="Ability 2"></button>
+        <button class="pb ab" data-act="a3" aria-label="Ability 3"></button>
+        <button class="pb jump" data-act="jump" aria-label="Jump">Jump</button>
+        <button class="pb atk" data-act="attack" aria-label="Attack">Hit</button>
+      </div>
+    </div>
+    <p class="rotate" id="rotate">Turn your phone sideways for a bigger arena</p>
+  </div>
+
+  <section id="pause" class="screen modal" aria-label="Paused">
+    <div class="card-box">
+      <h2>Paused</h2>
+      <button class="btn primary" data-p="resume">Resume</button>
+      <button class="btn" data-p="restart">Restart match</button>
+      <button class="btn" data-p="select">Change fighters</button>
+      <button class="btn" data-p="menu">Main menu</button>
+      <div class="row-mini"><button class="chip" data-sound>Sound on</button><button class="chip" data-help>Controls</button></div>
+    </div>
+  </section>
+
+  <section id="result" class="screen" aria-label="Match result">
+    <div class="card-box result">
+      <canvas id="res-cv" width="360" height="300"></canvas>
+      <p class="kicker" id="res-kicker">Winner</p>
+      <h2 id="res-name">STEVE</h2>
+      <p class="res-line">wins the Battle of the Death</p>
+      <table class="stats" id="res-stats"></table>
+      <p class="res-bet" id="res-bet"></p>
+      <div class="row">
+        <button class="btn primary" id="rematch">Rematch</button>
+        <button class="btn" id="change">Change fighters</button>
+        <button class="btn" id="to-menu">Main menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="help" class="screen modal" aria-label="Controls">
+    <div class="card-box help">
+      <h2>Controls</h2>
+      <table class="keys">
+        <thead><tr><th>Action</th><th>Solo</th><th>P1 (2 players)</th><th>P2 (2 players)</th></tr></thead>
+        <tbody>
+          <tr><td>Move</td><td>A D or arrows</td><td>A D</td><td>Left Right</td></tr>
+          <tr><td>Jump (twice for a flip)</td><td>W, Up or Space</td><td>W</td><td>Up</td></tr>
+          <tr><td>Guard / drop through</td><td>S or Down</td><td>S</td><td>Down</td></tr>
+          <tr><td>Attack (tap for combos)</td><td>J or Z</td><td>F</td><td>Num 1 or ,</td></tr>
+          <tr><td>Ability 1</td><td>K or X</td><td>G</td><td>Num 2 or .</td></tr>
+          <tr><td>Ability 2</td><td>L or C</td><td>H</td><td>Num 3 or /</td></tr>
+          <tr><td>Ability 3</td><td>U or V</td><td>R</td><td>Num 4 or ;</td></tr>
+          <tr><td>Ultimate (bar full)</td><td>I or B</td><td>T</td><td>Num 5 or '</td></tr>
+        </tbody>
+      </table>
+      <p class="fine">On a phone: drag anywhere on the left half to move (flick up to jump, hold down to guard). Hold Hit to keep comboing. Down + Jump drops through a platform. Esc or P pauses.</p>
+      <button class="btn primary" data-close>Got it</button>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
